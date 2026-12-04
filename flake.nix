@@ -15,6 +15,16 @@
     }:
     let
       systems = precommit.lib.supportedSystems;
+
+      pkgsFor =
+        system:
+        import nixpkgs {
+          inherit system;
+          overlays = [ precommit.overlays.rust ];
+        };
+
+      # The one Rust toolchain: the dev shell and the lint hooks.
+      rustToolchainFor = system: (pkgsFor system).rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
     in
     {
       ##########################################################################
@@ -30,6 +40,7 @@
               inherit system;
               check_rust = true;
               check_docker = true;
+              rustToolchain = rustToolchainFor system;
 
               extraExcludes = [
                 "^speed_tests/"
@@ -51,7 +62,7 @@
 
           value =
             let
-              pkgs = import nixpkgs { inherit system; };
+              pkgs = pkgsFor system;
 
               # Unified check result (base + rust)
               chk = self.checks.${system}."pre-commit-check";
@@ -59,18 +70,13 @@
               # Packages that git-hooks.nix / mkCheck say we need
               corePkgs = chk.enabledPackages or [ ];
 
-              # Extra Rust / tooling packages (NO extra rustc here)
+              # The repo's Rust toolchain plus extra tooling.
               extraRustTools = [
+                (rustToolchainFor system)
               ];
               # ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
               # ];
 
-              # Extra dev packages provided by mkCheck (includes rustToolchain)
-              extraDev = chk.passthru.devPackages or [ ];
-
-              # Library path packages: whatever mkCheck wants + your GL/Wayland bits
-              libPkgs = [ ];
-              # (chk.passthru.libPath or [ ])
               # ++ [
               # ]
               # ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
@@ -78,9 +84,7 @@
             in
             {
               default = pkgs.mkShell {
-                buildInputs = extraDev ++ corePkgs ++ extraRustTools;
-
-                LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libPkgs;
+                buildInputs = corePkgs ++ extraRustTools;
 
                 shellHook = ''
                   ${chk.shellHook}
