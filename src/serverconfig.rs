@@ -7,6 +7,7 @@
 use anyhow::Error;
 use anyhow::Result;
 use async_trait::async_trait;
+use std::str::FromStr;
 use tokio::sync::mpsc::{Receiver, Sender};
 
 pub enum SocketType {
@@ -15,10 +16,10 @@ pub enum SocketType {
     Zmq,
 }
 
-impl TryFrom<&str> for SocketType {
-    type Error = Error;
+impl FromStr for SocketType {
+    type Err = Error;
 
-    fn try_from(s: &str) -> Result<Self> {
+    fn from_str(s: &str) -> Result<Self> {
         match s.to_lowercase().as_str() {
             "tcp" => Ok(Self::Tcp),
             "udp" => Ok(Self::Udp),

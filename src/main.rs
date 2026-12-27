@@ -282,7 +282,9 @@ async fn main() -> Result<()> {
 
     // Spawn the supervised input.
     info!("Creating input server");
-    let input_proto = SocketType::try_from(config.get_source_protocol())
+    let input_proto = config
+        .get_source_protocol()
+        .parse::<SocketType>()
         .map_err(|e| anyhow::anyhow!("Error parsing source protocol: {e}"))?;
     let input_handle = spawn_input(
         input_proto,
@@ -307,7 +309,8 @@ async fn main() -> Result<()> {
             .get_destination_protocol()
             .as_deref()
             .expect("destination protocol should be set");
-        let output_proto = SocketType::try_from(proto_str)
+        let output_proto = proto_str
+            .parse::<SocketType>()
             .map_err(|e| anyhow::anyhow!("Error parsing destination protocol: {e}"))?;
 
         info!("Creating output server");
